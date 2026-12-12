@@ -1,9 +1,9 @@
-# Topics
+# Topics (Eli Runs Everything)
 
 Beginner-first. Each one starts from something everyday. Work top to bottom, and tick a topic once it's posted.
 
 ## Posted
-- [x] ep01: Why an induction motor (your fan) never reaches full speed (slip)
+- [x] ep01 (2026-12-12): Why your fan never reaches full speed (induction motor slip): https://www.youtube.com/watch?v=W9UkJwtWJ4Y
 
 ## Queue
 - [ ] Why birds on power lines don't get shocked
