@@ -10,6 +10,8 @@ COP = "#e08a45"; COP_D = "#9c5527"; COP_L = "#ffb27a"
 RED_ = "#ff4d5e"; BLU_ = "#3d8bff"; YEL = "#ffd23f"; CYAN = "#3fe0ff"; WHT = "#f3f5f9"; GRN = "#3dff9a"; GRY = "#5d6878"
 PH = [RED_, YEL, BLU_]
 C0 = np.array([0, 1.0, 0])  # main centre
+import json as _json
+WARP = _json.load(open('warp.json'))
 
 def pol(a, r, c=C0):
     return c + r * np.array([np.cos(a), np.sin(a), 0])
@@ -23,7 +25,12 @@ def glow(mob, col, layers=4, w=10):
 
 
 class Short(Scene):
+    def play(self, *a, **k):
+        super().play(*a, **k)
+        if hasattr(self, '_eli'): self.bring_to_front(self._eli)
+
     def at(self, t):
+        t = float(np.interp(t, [a for a,_ in WARP], [b for _,b in WARP]))
         dt = t - self.renderer.time
         if dt > 1e-3:
             self.wait(dt)
@@ -42,8 +49,70 @@ class Short(Scene):
         clock.add_updater(lambda m, dt: m.increment_value(dt))
         self.add(clock)
 
+        # ================= ELI (host mascot) =================
+        import json
+        LIPS = json.load(open("lips.json"))
+        from PIL import Image as _PI
+        SPR = {}
+        for nme in ["mouth_closed", "mouth_slight", "mouth_mid", "mouth_open", "blink", "thinking", "shocked", "happy",
+                    "dizzy", "excited", "smug", "proud", "scared", "confused"]:
+            SPR[nme] = np.array(_PI.open(f"spr_small/{nme}.png").convert("RGBA"))
+        eli_img = ImageMobject(SPR["mouth_closed"]); eli_img.set_resampling_algorithm(RESAMPLING_ALGORITHMS["linear"])
+        # (t_start, state, place)  state = "talk" or a sprite name; place = "big" | "host" | "off"
+        TL = [(0.0, "talk", "big"), (2.65, "smug", "big"), (3.8, "talk", "big"), (5.7, "shocked", "big"), (6.6, "talk", "big"),
+              (6.95, "talk", "host"), (11.25, "confused", "host"), (12.1, "proud", "host"), (13.1, "talk", "host"),
+              (17.55, "excited", "host"), (19.15, "smug", "host"), (21.75, "talk", "host"), (28.7, "excited", "host"),
+              (29.65, "proud", "host"), (31.95, "shocked", "host"), (33.45, "talk", "host"), (36.85, "excited", "host"),
+              (37.9, "talk", "host"), (39.25, "scared", "host"), (41.2, "talk", "host"), (48.6, "dizzy", "host"),
+              (50.4, "talk", "host"), (55.15, "smug", "host"), (55.8, "talk", "big"), (58.5, "excited", "big"),
+              (59.45, "smug", "big"), (61.9, "confused", "big"), (65.0, "confused", "big")]
+        PLACES = {"big": (np.array([2.6, -2.3, 0]), 3.7), "host": (np.array([-3.3, -3.75, 0]), 2.5)}
+        def eli_state(t):
+            cur = TL[0]
+            for e in TL:
+                if t >= e[0]: cur = e
+            return cur
+        def place_at(t):
+            # smooth move between places over 0.45s
+            prev = None; cur = TL[0]
+            for e in TL:
+                if t >= e[0]: prev, cur = cur, e
+            p1, h1 = PLACES[cur[2]]
+            if prev is not None and prev[2] != cur[2]:
+                u = min(1, (t - cur[0]) / 0.45); u = u * u * (3 - 2 * u)
+                p0, h0 = PLACES[prev[2]]
+                return p0 + (p1 - p0) * u, h0 + (h1 - h0) * u
+            return p1, h1
+        eli_t = ValueTracker(0.0)
+        eli_t.add_updater(lambda m, dt: m.increment_value(dt))
+        def eli_upd(g, dt=0):
+            t = self.renderer.time
+            st = eli_state(t)
+            name = st[1]
+            if name == "talk":
+                f = int(t * 30)
+                lv = LIPS[f] if f < len(LIPS) else 0
+                name = ["mouth_closed", "mouth_slight", "mouth_mid", "mouth_open"][lv]
+                if lv == 0 and (int(t * 10) % 37) in (0, 1):  # occasional blink while quiet
+                    name = "blink"
+                elif (t % 3.3) < 0.1 and lv <= 1:
+                    name = "blink"
+            pos, h = place_at(t)
+            # pop on state change
+            since = t - st[0]
+            pop = 1 + 0.12 * np.exp(-since * 9) * np.sin(min(since, 0.5) * 25) if st[1] != "talk" else 1
+            bob = 0.06 * np.sin(t * 3.1)
+            g.pixel_array = SPR[name]
+            g.set_height(h * pop)
+            g.move_to(pos + np.array([0, bob, 0]))
+        eli_g = eli_img
+        eli_upd(eli_g)
+        eli_g.add_updater(eli_upd)
+        self.add(eli_t, eli_g)
+        self._eli = eli_g
+
         # ================= 1. FAN HOOK =================
-        fan_c = np.array([0, 1.6, 0])
+        fan_c = np.array([-0.6, 1.9, 0])
         cage = Circle(radius=2.35, stroke_color=GRY, stroke_width=6).move_to(fan_c)
         cage_sp = VGroup(*[Line(pol(a, 0.4, fan_c), pol(a, 2.35, fan_c), stroke_color=GRY, stroke_width=2, stroke_opacity=0.6) for a in np.linspace(0, 2 * PI, 16, endpoint=False)])
         blades = VGroup()
@@ -67,7 +136,7 @@ class Short(Scene):
         ghost_g = VGroup(ghost, glow(ghost, CYAN))
         ghost_g.add_updater(lambda m, dt: m.rotate(-dt * 9.6, about_point=fan_c))
         self.at(2.3)
-        never = Text("...it can never catch", font="Fira Sans", weight=BOLD, color=CYAN).scale(0.62).move_to([0, -3.0, 0])
+        never = Text("...it can never catch", font="Fira Sans", weight=BOLD, color=CYAN).scale(0.6).move_to([-1.55, -2.35, 0])
         self.play(FadeIn(ghost_g), self.pop(never), run_time=0.5)
         self.at(4.45)
         self.play(FadeOut(VGroup(fan, ghost_g, never, h1, h1b), shift=LEFT * 1.5), run_time=0.35)
@@ -98,11 +167,11 @@ class Short(Scene):
         self.add(my)
         # air comparison: ghost magnet dropping fast
         self.at(6.85)
-        air = magnet(0.8, 0.7).set_opacity(0.55).move_to([-2.3, 5.2, 0])
-        air_lab = Text("no pipe", font="Fira Sans", weight=BOLD, color=GRY).scale(0.45).move_to([-2.3, -4.05, 0])
-        floor = Line([-3.4, -3.6, 0], [-1.2, -3.6, 0], stroke_color=GRY, stroke_width=3)
+        air = magnet(0.8, 0.7).set_opacity(0.55).move_to([-1.35, 5.2, 0])
+        air_lab = Text("no pipe", font="Fira Sans", weight=BOLD, color=GRY).scale(0.45).move_to([-1.35, -2.0, 0])
+        floor = Line([-2.3, -1.6, 0], [-0.4, -1.6, 0], stroke_color=GRY, stroke_width=3)
         self.add(air, air_lab, floor)
-        self.play(air.animate.move_to([-2.3, -3.25, 0]), rate_func=rate_functions.ease_in_quad, run_time=0.55)
+        self.play(air.animate.move_to([-1.35, -1.25, 0]), rate_func=rate_functions.ease_in_quad, run_time=0.5)
         slow = Text("slow motion?!", font="Fira Sans", weight=HEAVY, color=YEL).scale(0.6).move_to([-1.9, 2.4, 0]).rotate(0.12)
         self.play(self.pop(slow), run_time=0.35)
         self.at(8.5)
@@ -129,13 +198,21 @@ class Short(Scene):
         self.play(FadeOut(why), ReplacementTransform(h2, h3), Create(e1[0]), Create(e2[0]), run_time=0.5)
         self.add(e1, e2)
         self.play(FadeIn(swirl), run_time=0.3)
+
+        tiny = ImageMobject("spr_small/dizzy.png").set_height(0.75)
+        def tiny_upd(m):
+            a_ = clock.get_value() * 4.2
+            m.move_to([px + 1.12 * np.cos(a_), my.get_value() + 0.85 + 0.27 * np.sin(a_), 0])
+        tiny.add_updater(tiny_upd)
+        self.at(11.1)
+        self.play(FadeIn(tiny, scale=0.3), run_time=0.3)
         self.at(12.95)
         push = VGroup(*[Arrow(start=[px + dx, 0, 0], end=[px + dx, 1.1, 0], color=GRN, stroke_width=10, buff=0, max_tip_length_to_length_ratio=0.35) for dx in (-0.5, 0.5)])
         push.add_updater(lambda m: m.move_to([px, my.get_value() - 1.35, 0]))
         pb = Text("pushes back!", font="Fira Sans", weight=HEAVY, color=GRN).scale(0.6).move_to([-2.0, 0, 0])
         self.play(GrowArrow(push[0]), GrowArrow(push[1]), self.pop(pb), run_time=0.45)
         self.at(14.55)
-        self.play(FadeOut(VGroup(pipe_back, rings, pipe_l, pipe_r, shine, pipe_lab, mag, e1, e2, push, pb, swirl, h3), shift=LEFT * 1.5), run_time=0.35)
+        self.play(FadeOut(VGroup(pipe_back, rings, pipe_l, pipe_r, shine, pipe_lab, mag, e1, e2, push, pb, swirl, h3), shift=LEFT * 1.5), FadeOut(tiny), run_time=0.35)
         my.clear_updaters()
         for m in (mag, e1, e2, push, swirl): m.clear_updaters()
 
@@ -214,15 +291,15 @@ class Short(Scene):
         self.play(ReplacementTransform(tag, h6), FadeOut(ft), run_time=0.4)
         # speed meters
         def meter(label, col, y, get):
-            t = Text(label, font="Fira Sans", weight=BOLD, color=col).scale(0.42).move_to([-3.25, y, 0])
-            bg = RoundedRectangle(corner_radius=0.15, width=4.7, height=0.4, fill_color="#1a2230", fill_opacity=1, stroke_width=0).move_to([0.45, y, 0])
+            t = Text(label, font="Fira Sans", weight=BOLD, color=col).scale(0.42).move_to([-1.95, y, 0])
+            bg = RoundedRectangle(corner_radius=0.15, width=4.7, height=0.4, fill_color="#1a2230", fill_opacity=1, stroke_width=0).move_to([1.1, y, 0])
             fg = always_redraw(lambda: RoundedRectangle(corner_radius=0.15, width=max(0.31, 4.7 * get()), height=0.4, fill_color=col, fill_opacity=1, stroke_width=0).align_to(bg, LEFT).set_y(y))
             return VGroup(t, bg, fg)
         M1 = meter("FIELD", CYAN, -2.75, lambda: 1.0)
         M2 = meter("COPPER", COP_L, -3.35, lambda: ratio.get_value())
         self.play(FadeIn(M1), FadeIn(M2), ratio.animate.set_value(0.92), run_time=0.8)
         self.at(34.3)
-        sl = Text("pushed only while the field SLIDES past", font="Fira Sans", weight=BOLD, color=WHT).scale(0.4).move_to([0, -4.0, 0])
+        sl = Text("pushed only while the field SLIDES past", font="Fira Sans", weight=BOLD, color=WHT).scale(0.36).move_to([0.9, -4.0, 0])
         self.play(FadeIn(sl), run_time=0.3)
         self.at(35.85)
         self.play(ratio.animate.set_value(1.0), FadeOut(sl), run_time=1.3)
@@ -232,7 +309,7 @@ class Short(Scene):
         n2 = Text("NO CURRENT", font="Fira Sans", weight=HEAVY, color=WHT).scale(0.62)
         n3 = Text("NO PUSH", font="Fira Sans", weight=HEAVY, color=RED_).scale(0.75)
         n1.scale(0.72); n2.scale(0.72); n3.scale(0.6)
-        VGroup(n1, n2, n3).arrange(RIGHT, buff=0.3).move_to([0, -4.1, 0])
+        VGroup(n1, n2, n3).arrange(RIGHT, buff=0.25).scale(0.85).move_to([0.95, -4.1, 0])
         self.at(37.4); self.play(self.pop(n1, 0.25))
         self.at(38.25); self.play(self.pop(n2, 0.25))
         self.at(39.15); self.play(self.pop(n3, 0.3))
@@ -243,14 +320,14 @@ class Short(Scene):
         self.play(ReplacementTransform(h6, h7), FadeOut(VGroup(n1, n2, n3)), ratio.animate.set_value(0.967), run_time=0.6)
         self.add(sw)
         gap = always_redraw(lambda: Rectangle(width=4.7 * (1 - ratio.get_value()) + 0.001, height=0.4, fill_color=RED_, fill_opacity=1, stroke_width=0)
-                            .move_to([0.45 + 2.35 - 4.7 * (1 - ratio.get_value()) / 2, -3.35, 0]))
+                            .move_to([1.1 + 2.35 - 4.7 * (1 - ratio.get_value()) / 2, -3.35, 0]))
         self.add(gap)
         self.at(42.1)
-        pct = Text("~3% slower", font="Fira Sans", weight=HEAVY, color=RED_).scale(0.62).move_to([0, -4.1, 0])
+        pct = Text("~3% slower", font="Fira Sans", weight=HEAVY, color=RED_).scale(0.62).move_to([1.1, -4.1, 0])
         self.play(self.pop(pct), Indicate(gap, color=RED_, scale_factor=1.6), run_time=0.5)
         self.at(43.75)
         slip = Text("SLIP", font="Fira Sans", weight=HEAVY, color=RED_).scale(1.5).move_to([0, 4.85, 0])
-        frm = MathTex(r"s=\frac{n_{\text{field}}-n_{\text{rotor}}}{n_{\text{field}}}\approx 3\%", color=WHT).scale(0.85).move_to([0, -4.2, 0])
+        frm = MathTex(r"s=\frac{n_{\text{field}}-n_{\text{rotor}}}{n_{\text{field}}}\approx 3\%", color=WHT).scale(0.78).move_to([1.0, -4.25, 0])
         self.play(self.pop(slip, 0.35), FadeOut(pct), run_time=0.35)
         self.play(Write(frm), run_time=0.9)
 
@@ -277,7 +354,7 @@ class Short(Scene):
         self.at(51.42)
         l2 = Text("ONE STEP", font="Fira Sans", weight=HEAVY, color=CYAN).scale(1.55)
         l3 = Text("BEHIND.", font="Fira Sans", weight=HEAVY, color=RED_).scale(1.9)
-        stamp = VGroup(l2, l3).arrange(DOWN, buff=0.15).move_to([0, -5.0, 0])
+        stamp = VGroup(l2, l3).arrange(DOWN, buff=0.15).scale(0.9).move_to([-0.9, -5.05, 0])
         flash = Rectangle(width=9.2, height=16.2, fill_color=WHT, fill_opacity=0.55, stroke_width=0)
         self.add(flash)
         everything = VGroup(fan, ghost_g, al)
@@ -285,4 +362,4 @@ class Short(Scene):
                   everything.animate.shift(UP * 0.12), run_time=0.22)
         self.play(everything.animate.shift(DOWN * 0.12), run_time=0.12)
         self.play(spd.animate.set_value(10), run_time=1.2)
-        self.at(54.2)
+        self.at(54.5)
