@@ -1,0 +1,28 @@
+# Topics
+
+Beginner-first. Each one starts from something everyday. Work top to bottom, and tick a topic once it's posted.
+
+## Posted
+- [x] ep01: Why an induction motor (your fan) never reaches full speed (slip)
+
+## Queue
+- [ ] Why birds on power lines don't get shocked
+- [ ] Why the grid uses AC, not DC
+- [ ] What a capacitor actually does (it's not a tiny battery)
+- [ ] How your phone charges wirelessly
+- [ ] Why transformers (and power bricks) hum
+- [ ] What happens inside a fuse when it blows
+- [ ] How a transistor switches with no moving parts
+- [ ] Why a motor draws a huge current when it starts (lights dim when the AC kicks on)
+- [ ] How a microwave oven heats food
+- [ ] Why your phone charger gets warm
+- [ ] How an electric guitar pickup turns strings into sound
+- [ ] How a touchscreen knows where your finger is
+- [ ] Why long power lines run at such high voltage
+- [ ] How a solar panel turns light into electricity
+- [ ] What "ground" really means in a plug
+- [ ] How an LED makes light (and why it doesn't get hot like old bulbs)
+- [ ] How a speaker turns electricity into sound
+- [ ] Why batteries die faster in the cold
+- [ ] How an induction cooktop heats only the pan
+- [ ] What a circuit breaker does that a fuse can't
