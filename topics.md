@@ -4,9 +4,9 @@ Beginner-first. Each one starts from something everyday. Work top to bottom, and
 
 ## Posted
 - [x] ep01 (2026-12-12): Why your fan never reaches full speed (induction motor slip): https://www.youtube.com/watch?v=W9UkJwtWJ4Y
+- [x] ep02 (2026-12-13): Why birds on power lines don't get shocked: https://www.youtube.com/watch?v=UFyitC_Q3ZM
 
 ## Queue
-- [ ] Why birds on power lines don't get shocked
 - [ ] Why the grid uses AC, not DC
 - [ ] What a capacitor actually does (it's not a tiny battery)
 - [ ] How your phone charges wirelessly
