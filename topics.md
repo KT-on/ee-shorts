@@ -6,6 +6,7 @@ Beginner-first. Each one starts from something everyday. Work top to bottom, and
 - [x] ep01 (2026-12-12): Why your fan never reaches full speed (induction motor slip): https://www.youtube.com/watch?v=W9UkJwtWJ4Y
 - [x] ep02 (2026-12-13): Why birds on power lines don't get shocked: https://www.youtube.com/watch?v=UFyitC_Q3ZM
 - [x] ep03 (2026-12-16): How a touchscreen knows where your finger is (3D, sausage hook): https://www.youtube.com/watch?v=O8zGu5m8VKQ
+- [x] ep04 (2026-12-16): What happens when lightning hits a plane (3D, 93 s): https://www.youtube.com/watch?v=uMVWVR73atg
 
 ## Queue
 - [ ] Why the grid uses AC, not DC
