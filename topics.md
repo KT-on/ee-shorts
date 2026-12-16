@@ -5,6 +5,7 @@ Beginner-first. Each one starts from something everyday. Work top to bottom, and
 ## Posted
 - [x] ep01 (2026-12-12): Why your fan never reaches full speed (induction motor slip): https://www.youtube.com/watch?v=W9UkJwtWJ4Y
 - [x] ep02 (2026-12-13): Why birds on power lines don't get shocked: https://www.youtube.com/watch?v=UFyitC_Q3ZM
+- [x] ep03 (2026-12-16): How a touchscreen knows where your finger is (3D, sausage hook): https://www.youtube.com/watch?v=O8zGu5m8VKQ
 
 ## Queue
 - [ ] Why the grid uses AC, not DC
@@ -17,7 +18,6 @@ Beginner-first. Each one starts from something everyday. Work top to bottom, and
 - [ ] How a microwave oven heats food
 - [ ] Why your phone charger gets warm
 - [ ] How an electric guitar pickup turns strings into sound
-- [ ] How a touchscreen knows where your finger is
 - [ ] Why long power lines run at such high voltage
 - [ ] How a solar panel turns light into electricity
 - [ ] What "ground" really means in a plug
